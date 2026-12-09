@@ -1,6 +1,7 @@
 # AlphaBot2 with GAMA
 
-Supports `10 Skill - AlphaBot2.gaml` and the `alphabot2` profile of the `ros_moving` skill.
+Supports `10 Skill - AlphaBot2.gaml` and the `alphabot2` profile of the `ros_moving` skill, and
+`11 AlphaBot2 - controller in GAMA.gaml`.
 
 ## What the robot has, and what it lacks
 
@@ -20,6 +21,35 @@ An estimated pose drifts: every slip, uneven floor or tired battery adds up, and
 `ros_estimated` is `true` in that case, and the model must say where the robot was put down by writing
 `location` and `heading`. With a tracker — a camera looking down with ArUco tags, a motion-capture system
 — set `pose_topic` and `pose_type` in the profile and the pose is measured instead.
+
+## Three ways to drive it
+
+| | On the Pi | Pose | Controller and wheel model | Calibration |
+|---|---|---|---|---|
+| model 10 | `alphabot2_bridge.py`, `cmd_vel` | estimated (dead reckoning) | skill in GAMA, kinematics on the Pi | by hand, below |
+| model 11 | `alphabot2_wheels.py`, `wheels` | measured by the middleware's camera | in the GAML of the model | middleware, values copied into the model |
+| middleware only | `alphabot2_wheels.py`, `wheels` | measured by the middleware's camera | in the middleware; GAMA sends speed + heading | middleware, automatic |
+
+`alphabot2_wheels.py` listens to `wheels` (`Float64MultiArray [left, right]`, duty cycles in [-1, 1]), applies
+them and stops on silence: no logic on the robot. With the
+[Tango middleware](https://github.com/projet-tango/tango-middleware) alone, the controller and the robot's
+calibration run there, and the camera measures what the hand calibration below estimates — dead zone
+(straight and in place), gain, wheel base, left/right imbalance, a wheel turning backwards. Nothing to
+set on the Pi but the pins. Any differential robot with a node like this one plugs in the same way.
+
+```bash
+python3 alphabot2_wheels.py --ros-args -r __ns:=/alphabot2
+```
+
+In the middleware, set the robot's output to type `wheels`, topic `/{name}/wheels` (or discover it with the
+template `/{name}/wheels`), then run the **full** calibration from its card. GAMA then sends requests on
+`/tango/requests`: `tango-middleware/docs/gama/tango_demo.gaml` is the example (set `robot_names` to
+`["alphabot2"]`).
+
+Model 11 is the halfway house: the middleware only films, and the controller and the wheel model are GAML
+you can read and change. Calibrate with the middleware once, copy the values into the model's parameters,
+then untick the robot's **enabled** box in the middleware: it keeps publishing the pose on
+`/tango/robots/state` but stops sending commands, which would fight with the model's on `/alphabot2/wheels`.
 
 ## On the Pi
 

@@ -24,6 +24,7 @@ working, and they mix freely in one model.
 | 03 Driving a robot | 08 Skill - a robot of its own | a robot driven over DDS, played by GAMA itself |
 | 06 Gazebo in the loop | 09 Skill - Gazebo and RViz | Gazebo moves the robot, GAMA steers it, RViz shows everything |
 | — | 10 Skill - AlphaBot2 | a real robot with no encoder |
+| — | 11 AlphaBot2 - controller in GAMA | the control loop in GAML: pose from the Tango middleware, duty cycles to the wheels |
 
 ## The `ros_moving` skill
 
