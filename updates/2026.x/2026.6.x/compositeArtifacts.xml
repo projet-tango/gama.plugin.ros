@@ -1,11 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <?compositeArtifactRepository version='1.0.0'?>
-<repository name='GAMA plugin: ROS2 connector — update site 2026.6.x' type='org.eclipse.equinox.internal.p2.artifact.repository.CompositeArtifactRepository' version='1'>
+<repository name='GAMA plugin: ROS2 connector — update site 2026.6.x' type='org.eclipse.equinox.internal.p2.artifact.repository.CompositeArtifactRepository' version='1.0.0'>
   <properties size='2'>
-    <property name='p2.timestamp' value='1787649534370'/>
+    <property name='p2.timestamp' value='1796899279405'/>
     <property name='p2.atomic.composite.loading' value='false'/>
   </properties>
-  <children size='1'>
+  <children size='2'>
     <child location='../../../releases/2026.6.0.202608250917'/>
+    <child location='../../../releases/2026.6.0.202612101039'/>
   </children>
 </repository>
