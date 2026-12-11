@@ -43,6 +43,25 @@ public final class RosNodes {
 	private RosNodes() {}
 
 	/**
+	 * The domain a node joins when none is given: the ROS_DOMAIN_ID environment variable, as for every ROS 2 tool,
+	 * or 0 when it is not set. A value that is not a domain id (0 to 232) is reported once and ignored.
+	 */
+	public static final int DEFAULT_DOMAIN = readDefaultDomain();
+
+	private static int readDefaultDomain() {
+		final String env = System.getenv("ROS_DOMAIN_ID");
+		if (env == null || env.isBlank()) return 0;
+		try {
+			final int d = Integer.parseInt(env.trim());
+			if (d >= 0 && d <= 232) return d;
+		} catch (final NumberFormatException e) {
+			// reported below
+		}
+		System.err.println("ROS2 plugin: ROS_DOMAIN_ID='" + env + "' is not a domain id (0 to 232), domain 0 is used");
+		return 0;
+	}
+
+	/**
 	 * Returns the nodes of the current experiment, creating the cache and arming its disposal on first use.
 	 *
 	 * @param scope

@@ -236,8 +236,10 @@ it does not prevent matching.
 
 ## When GAMA and ROS cannot see each other
 
-**`ROS_DOMAIN_ID`** must match. GAMA reads it the way ROS does; `ros_node("name", 42)` overrides it
-explicitly, which is the reliable way to be sure.
+**`ROS_DOMAIN_ID`** must match. `ros_node("name")` and the robot profiles join the domain of the
+`ROS_DOMAIN_ID` environment variable, or 0 when it is not set, like every ROS 2 tool. GAMA reads it once,
+when it starts: after `setx ROS_DOMAIN_ID 42` (Windows), quit GAMA and start it again. `ros_node("name", 42)`
+(or `"domain"::42` in a profile) gives the domain explicitly, which is the reliable way to be sure.
 
 **RMW implementation.** GAMA talks DDS directly through jros2, which embeds Fast DDS. ROS 2 Jazzy and
 Kilted default to `rmw_fastrtps_cpp`, which interoperates. If your setup uses CycloneDDS, the safest fix

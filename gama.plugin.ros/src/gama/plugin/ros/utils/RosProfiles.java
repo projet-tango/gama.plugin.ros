@@ -55,7 +55,7 @@ public final class RosProfiles {
 		final Map<String, Object> g = new LinkedHashMap<>();
 		// --- the node -------------------------------------------------------------------------------------------
 		g.put("node", "gama");                                  // shared by every robot that names no ros_node
-		g.put("domain", 0);                                     // the ROS domain id, as in ros_node(name, domain)
+		g.put("domain", RosNodes.DEFAULT_DOMAIN);               // the ROS domain id, as in ros_node(name, domain); default ROS_DOMAIN_ID
 		// --- commands out ---------------------------------------------------------------------------------------
 		g.put("cmd_topic", "{ns}/cmd_vel");
 		g.put("cmd_type", "geometry_msgs/msg/Twist");           // or geometry_msgs/msg/TwistStamped (ros2_control)
