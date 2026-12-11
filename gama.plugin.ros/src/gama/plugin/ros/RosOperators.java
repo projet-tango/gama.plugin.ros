@@ -72,7 +72,7 @@ public class RosOperators {
 	// ---------------------------------------------------------------------------------------------------------------
 
 	/**
-	 * Returns the node of the given name on domain 0.
+	 * Returns the node of the given name on the default domain: ROS_DOMAIN_ID, or 0 when it is not set.
 	 *
 	 * @param scope
 	 *            the scope
@@ -86,13 +86,13 @@ public class RosOperators {
 			category = { RosConstants.CATEGORY },
 			concept = { RosConstants.CONCEPT })
 	@doc (
-			value = "Returns the ROS2 node of the given name on domain 0, joining the network on first use. The node belongs to the current experiment: naming it again gives back the same node, and it is closed when the experiment is disposed.",
+			value = "Returns the ROS2 node of the given name on the domain of the ROS_DOMAIN_ID environment variable (0 when it is not set, as for every ROS 2 tool), joining the network on first use. The node belongs to the current experiment: naming it again gives back the same node, and it is closed when the experiment is disposed.",
 			examples = { @example (
 					value = "ros_node bridge <- ros_node(\"gama\");",
 					isExecutable = false) })
 	@no_test (Reason.IMPOSSIBLE_TO_TEST)
 	public static GamaROSNode rosNode(final IScope scope, final String name) {
-		return RosNodes.get(scope, name, 0);
+		return RosNodes.get(scope, name, RosNodes.DEFAULT_DOMAIN);
 	}
 
 	/**
@@ -118,7 +118,7 @@ public class RosOperators {
 					isExecutable = false) })
 	@no_test (Reason.IMPOSSIBLE_TO_TEST)
 	public static GamaROSNode rosNode(final IScope scope, final String name, final Integer domainId) {
-		return RosNodes.get(scope, name, domainId == null ? 0 : domainId);
+		return RosNodes.get(scope, name, domainId == null ? RosNodes.DEFAULT_DOMAIN : domainId);
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
