@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.gama</groupId>
     <artifactId>gama.plugin.parent</artifactId>
-    <version>2026.6.0-SNAPSHOT</version>
+    <version>2026.12.0-SNAPSHOT</version>
     <relativePath>../gama.plugin.parent/</relativePath>
   </parent>
   <version>1.0.0-SNAPSHOT</version>

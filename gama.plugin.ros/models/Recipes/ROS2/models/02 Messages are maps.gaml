@@ -93,4 +93,4 @@ global {
 	}
 }
 
-experiment maps type: gui { }
+experiment maps mode: gui { }

@@ -76,7 +76,7 @@ species bot skills: [ros_moving] {
 	// ros_connected stays false until Gazebo answers; after 5 s the 'gazebo' profile prints what to check
 	reflex drive when: ros_connected {
 		if location distance_to target < 0.4 {
-			target <- one_of(world.waypoints where (each distance_to target > 1.0));
+			target <- any_location_in(world);// one_of(world.waypoints where (each distance_to target > 1.0));
 		}
 		do goto(target: target);
 		travelled << location;
@@ -116,7 +116,7 @@ species ghost skills: [ros_moving] {
 	}
 }
 
-experiment closed_loop type: gui {
+experiment closed_loop mode: gui {
 
 	parameter "GAMA-only agents" var: nb_ghosts;
 
@@ -128,7 +128,7 @@ experiment closed_loop type: gui {
 	}
 
 	output {
-		display "Where Gazebo says the robot is" type: 2d {
+		display "Where Gazebo says the robot is" renderer: 2d {
 			graphics "arena" {
 				draw world.shape color: #white border: #lightgray;
 				draw circle(0.6) at: world.from_gz(2.0, 2.0) color: #chocolate;   // the pillar of the SDF
@@ -137,14 +137,14 @@ experiment closed_loop type: gui {
 			species bot aspect: default;
 		}
 
-		display "What GAMA asked vs what Gazebo did" type: 2d {
+		display "What GAMA asked vs what Gazebo did" renderer: 2d {
 			chart "Forward speed (m/s)" kind: series {
 				data "commanded" value: first(bot).ros_cmd_speed color: #tomato;
 				data "measured" value: first(bot).real_speed color: #steelblue;
 			}
 		}
 
-		display "Cost of trusting your own commands" type: 2d {
+		display "Cost of trusting your own commands" renderer: 2d {
 			chart "Dead reckoning error (m)" kind: series {
 				data "drift" value: first(bot).dead_reckoned distance_to first(bot).location color: #purple;
 			}

@@ -105,7 +105,7 @@ species pilot skills: [ros_moving] {
 	}
 }
 
-experiment exp_drive type: gui {
+experiment exp_drive mode: gui {
 
 	float minimum_cycle_duration <- 0.1 #s;
 
@@ -115,12 +115,12 @@ experiment exp_drive type: gui {
 	}
 
 	output {
-		display "World" type: 2d {
+		display "World" renderer: 2d {
 			graphics "arena" { draw world.shape color: #white border: #lightgray; }
 			species pilot aspect: default;
 		}
 
-		display "Commanded vs measured" type: 2d {
+		display "Commanded vs measured" renderer: 2d {
 			chart "Forward speed (m/s)" kind: series {
 				data "sent on /fake/cmd_vel" value: first(pilot).ros_cmd_speed color: #tomato;
 				data "back on /fake/odom" value: first(pilot).real_speed color: #steelblue;

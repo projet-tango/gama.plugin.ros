@@ -84,7 +84,7 @@ species alphabot skills: [ros_moving] {
 	}
 }
 
-experiment exp_drive type: gui {
+experiment exp_drive mode: gui {
 
 	// A real robot runs in real time
 	float minimum_cycle_duration <- 0.1 #s;
@@ -111,7 +111,7 @@ experiment exp_drive type: gui {
 	}
 
 	output {
-		display "Where GAMA thinks the AlphaBot2 is" type: 2d {
+		display "Where GAMA thinks the AlphaBot2 is" renderer: 2d {
 			graphics "floor" {
 				draw world.shape color: #white border: #lightgray;
 				draw polygon(world.corners) wireframe: true color: #tomato;

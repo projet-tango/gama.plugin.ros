@@ -39,51 +39,179 @@ between them (DDS discovery uses it).
 
 ## Calibrating
 
-Three parameters turn a velocity into PWM; all are guesses until measured. Calibrate them in this order,
-with charged batteries and on the floor the robot will drive on; no GAMA is involved.
+### Why
 
-**`min_duty`**, the smallest duty cycle that moves the robot. Below it the motors hum but do not turn:
-friction, the gearbox and the caster eat the torque, and turning in place needs the most. Without it, slow
-commands do nothing at all: the half turn below asks each wheel for 0.08 m/s, which is 8 % of full power.
-`alphabot2_duty_test.py` drives the motors directly, with no ROS, raising the duty cycle by 5 % every 2 s:
+The robot has no encoder: nothing measures how fast the wheels actually turn. The bridge turns a command
+into motor power with a formula, and GAMA trusts that the robot did exactly what was asked to estimate
+where it is. Calibrating makes the formula true for **your** robot, so that "0.2 m/s" really is 0.2 m/s.
 
-```bash
-python3 alphabot2_duty_test.py spin
+For a command of `v` m/s forward and `w` rad/s counter-clockwise, the bridge computes:
+
+```
+left  wheel = (v − w × wheel_separation / 2) × (1 + trim)        (m/s)
+right wheel = (v + w × wheel_separation / 2) × (1 − trim)
+
+power (%)   = 0                                                            if the speed is 0
+            = min_duty + (100 − min_duty) × |speed| / max_wheel_speed      otherwise, up to 100
 ```
 
-Note the first value at which the robot turns steadily, not just twitches, and add 5. Run it again with
-`straight` out of curiosity: it should start lower. The bridge sends `min_duty` for the slowest non-zero
-command and spreads the others linearly up to 100 %.
+| Parameter | What it is | Wrong, it makes the robot... |
+|---|---|---|
+| `invert_left`, `invert_right` | which way is forward for each motor | go backwards, or spin instead of driving |
+| `min_duty` | the power below which the motors hum but do not turn | stall on slow commands (too low), jump forward on them (too high) |
+| `trim` | how much weaker one motor is than the other | curve instead of driving straight |
+| `max_wheel_speed` | how fast a wheel goes at full power | drive too far or not far enough |
+| `wheel_separation` | the distance between the wheels, as the robot behaves | turn too much or not enough |
 
-**`max_wheel_speed`**, the speed of a wheel at 100 % duty cycle. Ask for 0.2 m/s during 5 s, which should
-cover 1 m:
+Each step depends on the ones before it: do them in order, and if you change one, redo the ones after it.
+
+### Where the values are saved
+
+In a parameter file, **one per robot**, kept on that robot. Start from `alphabot2_params.yaml`, next to
+this README:
+
+```bash
+mkdir -p ~/alphabot2 && cp alphabot2_params.yaml ~/alphabot2/alphabot2_a.yaml
+```
+
+The file holds the values the bridge uses **and** a log of what you measured, with the date: if the robot
+drives differently one day, the log tells whether it changed. With Docker, mount that folder rather than
+copying the file into the image, or a rebuild loses the calibration:
+
+```bash
+docker run ... -v ~/alphabot2:/app/calibration ... \
+    python3 alphabot2_bridge.py --ros-args -r __ns:=/alphabot2 --params-file /app/calibration/alphabot2_a.yaml
+```
+
+Several robots: give each one its own namespace (`__ns:=/alphabot2_a`, then `ros_name::"alphabot2_a"` in
+GAMA; ROS names allow `_`, not `-`), otherwise they all obey the same commands.
+
+### Before you start
+
+- Charged batteries: a tired battery gives less power, and every value changes with it.
+- The floor the robot will drive on: carpet needs more power than tiles.
+- A tape measure, masking tape for marks on the floor, about 1.5 m of free space.
+- **Stop the bridge**: the bridge and `alphabot2_duty_test.py` cannot hold the motor pins at the same time
+  ("GPIO not allocated" or "GPIO busy" when you forget).
+
+The front of the robot is the side with the camera and the obstacle sensors.
+
+### Step 1 - wheel directions
+
+Without ROS, drive at 40 % for 2 s, forward then spinning:
+
+```bash
+python3 alphabot2_duty_test.py straight --start 40 --max 40
+python3 alphabot2_duty_test.py spin --start 40 --max 40
+```
+
+`straight` must move the robot forwards, `spin` must turn it to its **left** (counter-clockwise, seen from
+above). A gentle curve while going forwards is normal, no two motors are the same: step 3 corrects it.
+Turning on the spot, or going backwards, is not:
+
+| You see | Inverted wheel |
+|---|---|
+| `straight` goes backwards | both: `invert_left: true` and `invert_right: true` |
+| `straight` spins to the left | left: `invert_left: true` |
+| `straight` spins to the right | right: `invert_right: true` |
+| `straight` is right, `spin` turns right | none: the two motors are swapped, swap their connectors |
+
+Set the same values in `INVERT_LEFT` / `INVERT_RIGHT` at the top of `alphabot2_duty_test.py` and in your
+parameter file, and check again.
+
+### Step 2 - `min_duty`
+
+Turning in place needs the most power, so measure with `spin`, raising the power by 1 % every 2 s:
+
+```bash
+python3 alphabot2_duty_test.py spin --start 4 --step 1
+```
+
+Note the first value at which the robot turns **steadily**, not just twitches, and press Ctrl+C. Add 2:
+that is `min_duty`. Write it in the parameter file, and the value you saw in its log.
+
+### Step 3 - driving straight: `trim` and `max_wheel_speed`
+
+From now on, through the bridge. Start it with your file:
+
+```bash
+python3 alphabot2_bridge.py --ros-args -r __ns:=/alphabot2 --params-file /app/calibration/alphabot2_a.yaml
+```
+
+Stick 1.2 m of masking tape on the floor, put the robot at one end facing along it, and ask for 0.2 m/s
+during 5 s. From anywhere with the `ros2` command and the same `ROS_DOMAIN_ID`:
+a shell in the bridge's container, or your PC:
 
 ```bash
 ros2 topic pub -t 50 -r 10 /alphabot2/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2}}"
 ```
 
-Measure the distance travelled, `d` metres. The right value is the current one times `d`.
+A calibrated robot covers **1.09 m**, not 1 m: the last message leaves it running until the bridge's
+watchdog stops it, about 0.45 s later. Measure with a tape measure, not by eye: a guess is easily 30 % off.
+Measure two things, in metres:
 
-**`wheel_separation`**, centre to centre of the two wheels. Ask for half a turn, π/2 rad/s during 2 s:
+- `d`, how far it went **along** the tape;
+- `y`, how far it ended **beside** the tape: positive if to the left, negative if to the right.
+
+Then compute the new values from the current ones:
+
+```
+trim            = trim + wheel_separation × y / (d² + y²)
+max_wheel_speed = max_wheel_speed × d / 1.09
+```
+
+With a large curve the robot drove a little more than `d`, along an arc: the speed comes out slightly
+low, and right once the curve is gone. Fix the curve first if it is far off.
+
+For instance 0.9 m along and 0.12 m to the left, with `trim: 0.0`, `wheel_separation: 0.09` and
+`max_wheel_speed: 1.0`, gives `trim: 0.013` and `max_wheel_speed: 0.83`. The trim is small but it matters:
+1.5 % more power on one wheel moves the robot 12 cm over a metre. Save both, restart the bridge, and repeat
+until it ends within a few centimetres of 1.09 m along the tape: two or three times. Write each run in the
+log of the file.
+
+Then check at half the speed, 0.1 m/s during 10 s, which should cover 1.05 m:
+
+```bash
+ros2 topic pub -t 100 -r 10 /alphabot2/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"
+```
+
+If it curves again, and to the other side, the two motors do not need the same power to start: `trim`
+alone cannot fix that. Calibrate at the speed the model uses (0.15 m/s for model 10) until that is fixed.
+
+`max_wheel_speed` may come out higher than the robot could ever go at full power: the motors are not quite
+linear, and the value is what makes the speeds you will actually use come out right. The half-speed check
+tells whether one value is enough.
+
+If the curve changes direction or size from one run to the next, the cause is not the motors: check that
+the wheels are tight on their shafts and the caster turns freely, and that the floor is flat.
+
+### Step 4 - `wheel_separation`
+
+Put a strip of masking tape on the floor along the robot, to mark where it faces. Ask for half a turn, π/2
+rad/s during 2 s, which the watchdog stretches to about 2.45 s, so **220°** on a calibrated robot:
 
 ```bash
 ros2 topic pub -t 20 -r 10 /alphabot2/cmd_vel geometry_msgs/msg/Twist "{angular: {z: 1.5708}}"
 ```
 
-If it turned `a` degrees instead of 180, the right value is the current one times `180 / a`.
+Measure the angle `a` it turned, in degrees. The new value is the current one times `220 / a`: 260° with
+`wheel_separation: 0.09` gives `0.076`. A single spin varies, so do it three times and average `a` before
+computing. Save it, restart the bridge, and check that it now turns about 220°. Start from the distance
+between the wheels measured with a ruler; the value found here is usually a little different, because the
+wheels slip when the robot turns on the spot.
 
-Each test runs the bridge with what was measured so far, e.g. `-p min_duty:=35.0` for the two above.
-At the end, run it with all three:
+### Step 5 - check, then GAMA
 
-```bash
-python3 alphabot2_bridge.py --ros-args -r __ns:=/alphabot2 \
-    -p min_duty:=35.0 -p max_wheel_speed:=0.85 -p wheel_separation:=0.092
-```
+Model 10 drives the 1 m square. On a calibrated robot it should come back near its starting corner, a few
+centimetres off after a lap: that drift is what an estimated pose cannot avoid. A robot that is far off,
+or worse at each lap, needs steps 3 and 4 again.
 
-If the robot still stalls or jerks at the slowest speeds, raise `min_duty` a little, then measure
-`max_wheel_speed` again: it depends on it.
+The GAMA side is set in model 10's profile (see below). Keep its speeds within what the wheels can do:
+`max_speed + max_turn_rate × π/180 × wheel_separation / 2` must stay below `max_wheel_speed`, otherwise the
+outer wheel saturates at 100 % and the robot turns less than GAMA thinks.
 
-If a wheel turns backwards, add `-p invert_left:=true` or `-p invert_right:=true`.
+Redo steps 2 to 4 when you change the floor, the batteries or the robot, or when the square drifts more
+than it used to.
 
 ## In GAMA
 

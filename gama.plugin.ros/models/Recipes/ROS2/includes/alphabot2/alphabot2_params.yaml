@@ -1,0 +1,41 @@
+# Calibration of ONE AlphaBot2, read by alphabot2_bridge.py. Every robot needs its own: no two motors are
+# the same. Copy this file once per robot (alphabot2_a.yaml, alphabot2_b.yaml...), keep the copy ON that
+# robot, outside the container image (a mounted folder), and start the bridge with it:
+#
+#     python3 alphabot2_bridge.py --ros-args -r __ns:=/alphabot2 --params-file alphabot2_a.yaml
+#
+# A -p written AFTER --params-file overrides the file, for a one-off test.
+# Write every number with a decimal point (12.0, not 12): ROS refuses an integer for a decimal parameter.
+# See README.md, "Calibrating", for how each value is measured.
+#
+# Calibration log, one line per session: date, floor, battery, measurements.
+#   YYYY-MM-DD  floor  battery  spin starts at __ %  straight at __ %: __ m along, __ m to the left  half turn: __ degrees
+
+/**:                       # the bridge, whatever namespace it runs in
+  ros__parameters:
+    # Step 1: wheel directions. true for a wheel that turns backwards
+    invert_left: false
+    invert_right: false
+
+    # Step 2: the smallest duty cycle (%) that turns the robot in place, plus a small margin. Slower than
+    # that, the bridge pulses the wheel: min_duty during part of every pulse_period, off the rest of it
+    min_duty: 30.0
+
+    # Step 3: the speed of each wheel (m/s) at each duty cycle of duty_table (%). Drive straight at a fixed
+    # power for 3 s (alphabot2_duty_test.py straight --start 20 --max 20 --hold 3), measure how far along and
+    # how far to the side it went, and work out each wheel's speed (see README.md). Every list must go up
+    duty_table: [30.0, 100.0]
+    left_speeds: [0.0, 1.0]
+    right_speeds: [0.0, 1.0]
+
+    # Step 4: the distance between the wheels as the robot behaves when it turns on the spot (m), larger than
+    # the ruler's (0.09 on the AlphaBot2 this was written for) because the wheels slip. Spin at min_duty for
+    # 2 s (alphabot2_duty_test.py spin --start <min_duty> --max <min_duty> --hold 2) and measure the angle a
+    # in degrees: (left speed + right speed at min_duty, from the tables) × 2 / radians(a)
+    wheel_separation: 0.09
+
+    # Rarely changed
+    watchdog: 0.5             # s without a command before the motors stop
+    pwm_frequency: 500        # Hz, as in Waveshare's demo
+    pulse_period: 0.5         # s, of the pulses that make speeds slower than min_duty allows
+    pulse_start: 0.0          # s, added to each pulse: the time a wheel takes to start moving

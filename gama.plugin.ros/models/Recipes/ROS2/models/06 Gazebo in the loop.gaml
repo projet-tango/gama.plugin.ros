@@ -122,8 +122,9 @@ global {
 
 		if distance < 0.4 {
 			// Arrived, according to Gazebo. Somewhere else to go, kept clear of the walls and the pillar.
-			target <- one_of(([{3.5, 3.5}, {-3.5, 3.5}, {-3.5, -3.5}, {3.5, -3.5}, {0.0, 4.0}]
-				collect world.from_gz(each.x, each.y)) where (each distance_to target > 1.0));
+			target <- any_location_in(world.shape);
+//			one_of(([{3.5, 3.5}, {-3.5, 3.5}, {-3.5, -3.5}, {3.5, -3.5}, {0.0, 4.0}]
+//				collect world.from_gz(each.x, each.y)) where (each distance_to target > 1.0));
 		}
 
 		// A plain proportional controller: slow down when close, and when badly aimed turn on the spot
@@ -144,7 +145,7 @@ global {
 	}
 }
 
-experiment closed_loop type: gui {
+experiment closed_loop mode: gui {
 
 	// Gazebo runs at a real time factor of 1, so GAMA is held to real time too: 20 commands a second,
 	// which is a sane rate for a cmd_vel topic. Without it GAMA would spin as fast as it can and flood
@@ -158,15 +159,13 @@ experiment closed_loop type: gui {
 	// experiment is closed this button is gone with the node, and the stop has to come from a terminal:
 	//     ros2 topic pub --once /model/gama_bot/cmd_vel geometry_msgs/msg/Twist "{}"
 	user_command "Stop the robot in Gazebo" {
-		ask simulation {
-			cmd_speed <- 0.0;
-			cmd_turn <- 0.0;
-			bool stopped <- ros_publish(commands, ros_twist(0.0, 0.0));
-		}
+		cmd_speed <- 0.0;
+		cmd_turn <- 0.0;
+		bool stopped <- ros_publish(commands, ros_twist(0.0, 0.0));
 	}
 
 	output {
-		display "Where Gazebo says the robot is" type: 2d {
+		display "Where Gazebo says the robot is" renderer: 2d {
 			graphics "arena" {
 				draw world.shape color: #white border: #lightgray;
 				// the pillar of the SDF world, at (2, 2) in Gazebo's frame
@@ -189,14 +188,14 @@ experiment closed_loop type: gui {
 			}
 		}
 
-		display "What GAMA asked vs what Gazebo did" type: 2d {
+		display "What GAMA asked vs what Gazebo did" renderer: 2d {
 			chart "Forward speed (m/s)" kind: series {
 				data "commanded" value: world.cmd_speed color: #tomato;
 				data "measured on /odom" value: world.measured_speed color: #steelblue;
 			}
 		}
 
-		display "Cost of trusting your own commands" type: 2d {
+		display "Cost of trusting your own commands" renderer: 2d {
 			chart "Dead reckoning error (m)" kind: series {
 				data "drift" value: world.dead_reckoned distance_to world.measured_position color: #purple;
 			}

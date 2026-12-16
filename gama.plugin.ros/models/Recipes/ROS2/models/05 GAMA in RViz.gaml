@@ -152,7 +152,7 @@ species wanderer skills: [moving] {
 	}
 }
 
-experiment rviz type: gui {
+experiment rviz mode: gui {
 
 	parameter "Number of agents" var: nb_agents category: "Population";
 
@@ -161,7 +161,7 @@ experiment rviz type: gui {
 	float minimum_cycle_duration <- 0.05 #s;
 
 	output {
-		display "What GAMA simulates (RViz shows the same)" type: 2d {
+		display "What GAMA simulates (RViz shows the same)" renderer: 2d {
 			graphics "arena" {
 				draw world.shape color: #white border: #lightgray;
 			}

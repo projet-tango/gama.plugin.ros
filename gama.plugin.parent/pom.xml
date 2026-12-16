@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.gama</groupId>
   <artifactId>gama.plugin.parent</artifactId>
-  <version>2026.6.0-SNAPSHOT</version>
+  <version>2026.12.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <properties>
     <tycho.version>5.0.2</tycho.version>
@@ -11,11 +11,10 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <wagon.version>3.5.3</wagon.version>
     <!-- Both overridden at build time via -D flags derived from the branch name -->
-    <gama.p2.version>2026-06</gama.p2.version>
+    <gama.p2.version>2026.12</gama.p2.version>
     <!-- Overridden at build time via -Ddeploy.subdir (= GitHub repo name) -->
     <deploy.subdir>UNKNOWN_PLUGIN</deploy.subdir>
     <eclipse.p2.version>2026-03</eclipse.p2.version>
-
     <!-- Required properties for releasing -->
     <github-update-repo>git@github.com:TANGO-projet/gama.plugin.ros.git</github-update-repo>
     <github-local-clone>${project.build.directory}/checkout</github-local-clone>
@@ -246,35 +245,34 @@
     </plugins>
     <pluginManagement>
       <plugins>
-      	<plugin>
-					<groupId>org.codehaus.mojo</groupId>
-					<artifactId>build-helper-maven-plugin</artifactId>
-					<version>3.5.0</version>
-					<executions>
-						<execution>
-							<id>attach-local-artifacts</id>
-							<phase>package</phase>
-							<goals>
-								<goal>attach-artifact</goal>
-							</goals>
-							<configuration>
-								<artifacts>
-									<artifact>
-										<file>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>build-helper-maven-plugin</artifactId>
+          <version>3.5.0</version>
+          <executions>
+            <execution>
+              <id>attach-local-artifacts</id>
+              <phase>package</phase>
+              <goals>
+                <goal>attach-artifact</goal>
+              </goals>
+              <configuration>
+                <artifacts>
+                  <artifact>
+                    <file>
 											${project.build.directory}/local-artifacts.properties
 										</file>
-										<type>properties</type>
-										<classifier>local-artifacts</classifier>
-									</artifact>
-								</artifacts>
-							</configuration>
-						</execution>
-					</executions>
-				</plugin>
+                    <type>properties</type>
+                    <classifier>local-artifacts</classifier>
+                  </artifact>
+                </artifacts>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
       </plugins>
     </pluginManagement>
   </build>
-
   <profiles>
     <!-- Release flow: the p2 repo is pushed to GitHub instead of a Maven repository -->
     <profile>

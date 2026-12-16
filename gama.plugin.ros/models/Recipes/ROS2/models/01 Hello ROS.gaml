@@ -61,4 +61,4 @@ global {
 	}
 }
 
-experiment hello type: gui { }
+experiment hello mode: gui { }

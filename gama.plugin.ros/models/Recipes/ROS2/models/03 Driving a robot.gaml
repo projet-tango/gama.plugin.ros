@@ -133,10 +133,10 @@ species controller {
 	}
 }
 
-experiment drive type: gui {
+experiment drive mode: gui {
 
 	output {
-		display "World" type: 2d {
+		display "World" renderer: 2d {
 			graphics "target" {
 				draw world.shape color: #white border: #lightgray;
 				draw circle(0.4) at: first(controller).target color: #tomato;
@@ -144,7 +144,7 @@ experiment drive type: gui {
 			species robot aspect: default;
 		}
 
-		display "What the controller believes" type: 2d {
+		display "What the controller believes" renderer: 2d {
 			chart "Position reported on /odom" kind: series {
 				data "x" value: first(controller).believed_position.x color: #steelblue;
 				data "y" value: first(controller).believed_position.y color: #seagreen;

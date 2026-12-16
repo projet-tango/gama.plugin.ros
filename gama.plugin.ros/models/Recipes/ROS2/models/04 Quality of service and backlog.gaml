@@ -83,4 +83,4 @@ global {
 	}
 }
 
-experiment qos type: gui { }
+experiment qos mode: gui { }
