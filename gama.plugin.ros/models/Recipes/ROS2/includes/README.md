@@ -1,8 +1,8 @@
 # Running the ROS 2 models
 
-These files support the models that talk to ROS tools or robots. Models 01 to 04 and 08 need nothing
+These files support the models that talk to ROS tools or robots. Models 01 to 04, 08 and 12 need nothing
 installed. Models 05 and 07 need ROS 2 and RViz; 06 and 09 additionally need Gazebo Sim and
-`ros_gz_bridge`; 10 needs an AlphaBot2.
+`ros_gz_bridge`; 10 needs an AlphaBot2; 13 and 14 need the Tango middleware, and 14 the gamepad plugin.
 
 | File | Used by | What it is |
 |---|---|---|
@@ -63,6 +63,45 @@ Where the pose comes from: `pose_topic` if the profile names one, else `odom_top
 What the skill cannot do: put GAMA-only agents into a Gazebo world (that needs Gazebo services, and jros2
 only has topics), and honour `bounds:` on a real robot, which it cannot stop at a wall it does not know
 of. Wandering does turn back at the bounds, or at the edge of the world.
+
+## Models 12 to 14 — one model, three ways to move its shark
+
+Fish school together, flee the sharks and hide in the corals, where a shark has to come and drive them out.
+The three models are the same one, each importing the previous:
+
+| Model | Who decides | Who moves the shark | Needs |
+|---|---|---|---|
+| 12 Sharks and fish | GAMA: it hunts | GAMA | nothing |
+| 13 Sharks and fish - Tango robots | GAMA: it hunts | a robot, driven and filmed by the [Tango middleware](https://github.com/projet-tango/tango-middleware) | the middleware |
+| 14 Sharks and fish - gamepad | the user, with the left stick | the same robot | the middleware and the [gamepad plugin](https://github.com/gama-platform-plugins/gama.plugin.gamepad) |
+
+At every step a shark does `sense`, `decide`, then `act`. Model 13 replaces `sense` and `act` to go through
+ROS, model 14 replaces `decide`, and nothing else in the model knows about it. In all three, a shark
+slides along the edges of the world, or stops, rather than leave it.
+
+For models 13 and 14, in the middleware:
+
+- its ROS domain is the one of the **ROS domain** parameter, 42 by default;
+- its robots have the names of the **Names of the robots** parameter, `["robot1"]` by default: one shark each;
+- its GAMA world is 100 x 100 (`logical.width` and `logical.height`: the default height is 62.5).
+
+GAMA sends a request per robot and per step, and the middleware stops a robot it has not heard about for one
+second: pausing or closing GAMA stops the robots. A robot the camera loses is asked to stop too.
+
+The display is made to be projected onto the field, over the robots: the background is white, and the sharks
+are white with a black outline, large enough to surround a robot. The camera reads the tags by the light of the
+projector, so nothing is drawn over them: models 13 and 14 keep a white disc over each robot and a white square
+over each corner of the world, whose sizes are parameters. To fit the image to the field:
+
+1. put the display in full screen on the projector, and tick **Show the edges of the world**;
+2. press K in the display and drag its corners, until the corners of the world are on the centres of the four tags;
+3. press K again: the `keystone` facet is in the clipboard, paste it in the `display` of model 12 to keep it.
+
+Aim for less than 5 cm between a robot and the middle of its shark: further off, the outline ends up on the tag.
+
+A shark that does not move in the right direction with model 14 is a matter of names and signs: pushing a stick
+up gives 1 on Windows and -1 on Linux and macOS (**Up is positive** parameter), and the axes are looked for
+under the names `LEFT_THUMB_X`/`_Y`, then `LEFT_AXIS_X`/`_Y`. `gamepad_components(id)` lists the ones of yours.
 
 ## Prerequisites
 
